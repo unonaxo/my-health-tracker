@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173b36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="My Health">
+<link rel="manifest" href="manifest.webmanifest">
+<title>My Health — Medical Tracker</title>
+<style>
+:root{--ink:#172b29;--muted:#687875;--line:#e2eae7;--bg:#f4f8f6;--card:#fff;--green:#1e6556;--mint:#e5f2ed;--gold:#f3ead5;--red:#a33e3e;--shadow:0 8px 24px rgba(23,43,41,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:88px}
+header{background:#173b36;color:white;padding:20px 18px 18px;position:sticky;top:0;z-index:4}
+.headrow{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:22px;font-weight:750;letter-spacing:-.4px}.sub{font-size:12px;color:#c8ddd6;margin-top:4px}
+main{max-width:850px;margin:auto;padding:16px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav button{border:0;background:none;color:var(--muted);font-size:11px;padding:6px 4px;min-width:54px}nav button.active{color:var(--green);font-weight:700}nav span{display:block;font-size:19px;margin-bottom:3px}
+h1{font-size:23px;margin:4px 0 14px}h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px;margin:0 0 13px;box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:var(--mint);border-radius:13px;padding:13px}.stat strong{display:block;font-size:23px;margin-top:6px}
+button,.btn{cursor:pointer}.primary{background:var(--green);color:#fff;border:0;border-radius:11px;padding:12px 15px;font-weight:650}.secondary{background:var(--mint);color:var(--green);border:1px solid #cfe3da;border-radius:11px;padding:10px 12px;font-weight:600}.danger{background:#fff0ef;color:var(--red);border:1px solid #f0cfcb;border-radius:10px;padding:9px 11px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+label{display:block;font-size:12px;font-weight:650;color:#52645f;margin:11px 0 5px}input,select,textarea{width:100%;border:1px solid #d8e2de;border-radius:10px;background:#fff;padding:11px;color:var(--ink);font:inherit}textarea{min-height:74px;resize:vertical}.fields{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.full{grid-column:1/-1}
+.pills{display:flex;gap:7px;flex-wrap:wrap}.pill{background:#f0f4f2;border-radius:20px;padding:7px 10px;font-size:12px;color:#52645f}.entry{border-bottom:1px solid var(--line);padding:11px 0}.entry:last-child{border:0}.entry time{font-size:12px;color:var(--muted)}.entry strong{display:block;margin:3px 0}.tag{display:inline-block;background:#eef5f1;color:#326453;border-radius:7px;padding:3px 7px;font-size:11px;margin:3px 3px 0 0}
+canvas{width:100%;height:210px;display:block}.empty{padding:25px;text-align:center;color:var(--muted)}
+.hidden{display:none!important}.section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.hint{background:#f7f4ea;border-radius:10px;padding:10px;color:#665b3d;font-size:12px;line-height:1.45}
+.checkrow{display:flex;gap:8px;align-items:center}.checkrow input{width:auto}
+@media(min-width:650px){main{padding:22px}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}}
+</style>
+</head>
+<body>
+<header><div class="headrow"><div><div class="brand">My Health</div><div class="sub">Your private health journal</div></div><button class="secondary" id="quickAdd">＋ Add entry</button></div></header>
+<main>
+<section id="dashboard" class="page">
+<h1>Today at a glance</h1>
+<div class="grid">
+<div class="stat"><span class="small muted">Journal entries</span><strong id="statEntries">0</strong><span class="small muted">All recorded</span></div>
+<div class="stat"><span class="small muted">Symptoms logged</span><strong id="statSymptoms">0</strong><span class="small muted">Across your journal</span></div>
+<div class="stat"><span class="small muted">Medications</span><strong id="statMeds">0</strong><span class="small muted">Names tracked</span></div>
+<div class="stat"><span class="small muted">Photos</span><strong id="statPhotos">0</strong><span class="small muted">Saved privately</span></div>
+</div>
+<div class="card" style="margin-top:13px"><div class="between"><h2>Recent activity</h2><button class="secondary" onclick="showPage('journal')">View journal</button></div><div id="recent"></div></div>
+<div class="card"><h2>Quick actions</h2><div class="row"><button class="primary" onclick="openEntry()">＋ Log health update</button><button class="secondary" onclick="showPage('analysis')">View trends</button></div></div>
+<div class="hint">Your entries are stored on this device in this browser. They are not sent to a server. Use Backup regularly so you can restore your journal if you change or lose your phone.</div>
+</section>
+
+<section id="journal" class="page hidden">
+<div class="between"><h1>Journal</h1><button class="primary" onclick="openEntry()">＋ Add</button></div>
+<div class="card"><input id="search" placeholder="Search symptoms, medication, food, notes…" oninput="renderJournal()"><div class="row" style="margin-top:9px"><input type="date" id="filterDate" style="max-width:170px" onchange="renderJournal()"><button class="secondary" onclick="clearFilters()">Clear filters</button></div></div>
+<div class="card" id="journalList"></div>
+</section>
+
+<section id="entry" class="page hidden">
+<div class="between"><h1 id="entryTitle">New entry</h1><button class="secondary" onclick="showPage('journal')">Cancel</button></div>
+<form id="entryForm" class="card">
+<input type="hidden" id="editId">
+<div class="fields">
+<div><label>Date</label><input id="date" type="date" required></div>
+<div><label>Time</label><input id="time" type="time"></div>
+<div class="full"><label>Symptoms</label><input id="symptoms" placeholder="e.g. headache, foot pain, hair loss"></div>
+<div><label>Severity (0–10)</label><input id="severity" type="number" min="0" max="10" placeholder="Optional"></div>
+<div><label>Duration</label><input id="duration" placeholder="e.g. 30 minutes"></div>
+<div class="full"><label>Medications</label><input id="medications" placeholder="Medication and dose, e.g. levothyroxine 25 mcg"></div>
+<div class="full"><label>Supplements</label><input id="supplements" placeholder="e.g. Vitamin C"></div>
+<div class="full"><label>Food / drink</label><input id="food" placeholder="Specific foods or meals"></div>
+<div><label>Food tags</label><input id="foodTags" placeholder="Carbs, dairy, fat, sugar…"></div>
+<div><label>Sleep (hours)</label><input id="sleep" type="number" min="0" max="24" step=".25" placeholder="e.g. 5"></div>
+<div><label>Weight</label><input id="weight" type="number" step=".1" placeholder="Weight"></div>
+<div><label>Weight unit</label><select id="weightUnit"><option>lb</option><option>kg</option></select></div>
+<div><label>Mood</label><select id="mood"><option value="">Choose…</option><option>Very low</option><option>Low</option><option>Neutral</option><option>Good</option><option>Very good</option><option>Anxious</option><option>Irritable</option></select></div>
+<div><label>Activity</label><input id="activity" placeholder="e.g. Laundry, walking"></div>
+<div><label>Weather</label><input id="weather" placeholder="e.g. Rain, sunny"></div>
+<div><label>Social</label><input id="social" placeholder="People / interactions"></div>
+<div class="full"><label>Lab results</label><textarea id="labs" placeholder="Test, value, unit, reference range…"></textarea></div>
+<div class="full"><label>Conditions / context</label><input id="conditions" placeholder="Relevant condition or context"></div>
+<div class="full"><label>Notes</label><textarea id="notes" placeholder="Anything else you want to remember…"></textarea></div>
+<div class="full"><label>Photos</label><input id="photos" type="file" accept="image/*" multiple><div id="photoPreview" class="row small muted"></div></div>
+</div>
+<div class="row" style="margin-top:16px"><button class="primary" type="submit">Save entry</button><button class="secondary" type="button" onclick="resetEntry()">Clear</button></div>
+</form>
+</section>
+
+<section id="analysis" class="page hidden">
+<h1>Trends & correlations</h1>
+<div class="card"><h2>Choose a measure</h2><label>Trend to chart</label><select id="chartMetric" onchange="drawChart()"><option value="symptom">Symptom severity</option><option value="sleep">Sleep hours</option><option value="weight">Weight</option><option value="symptomCount">Symptom entries per day</option></select><canvas id="chart" width="700" height="260"></canvas><div class="small muted" id="chartCaption">Entries with numeric values are plotted by date.</div></div>
+<div class="card"><h2>Explore possible relationships</h2><div class="hint">This is exploratory pattern-finding, not proof that one factor causes another. Small or incomplete datasets can produce misleading correlations.</div>
+<label>Compare</label><select id="corrA"><option value="sleep">Sleep hours</option><option value="severity">Symptom severity</option><option value="weight">Weight</option></select>
+<label>With</label><select id="corrB"><option value="severity">Symptom severity</option><option value="sleep">Sleep hours</option><option value="weight">Weight</option></select>
+<button class="primary" style="margin-top:12px" onclick="calculateCorrelation()">Analyze entries</button><div id="corrResult" style="margin-top:12px" class="muted small">Choose two measures to see whether they move together in entries where both values were recorded.</div></div>
+</section>
+
+<section id="tools" class="page hidden">
+<h1>Tools & settings</h1>
+<div class="card"><h2>Medication reminders</h2><p class="small muted">Create reminder times. Browser notifications work only after permission is granted and while this app is open; iOS web apps do not guarantee background local reminders.</p>
+<label>Medication / reminder</label><input id="reminderName" placeholder="e.g. Evening medication">
+<label>Time</label><input id="reminderTime" type="time" value="20:00">
+<button class="primary" style="margin-top:12px" onclick="addReminder()">Add reminder</button><div id="reminders" style="margin-top:12px"></div><button class="secondary" style="margin-top:8px" onclick="enableNotifications()">Enable notifications</button></div>
+<div class="card"><h2>Backup & export</h2><p class="small muted">Download a complete JSON backup (including photos), or export journal entries to CSV for Excel/Numbers.</p><div class="row"><button class="primary" onclick="exportJSON()">Download backup</button><button class="secondary" onclick="exportCSV()">Export CSV</button></div><label>Restore from JSON backup</label><input type="file" id="restoreFile" accept=".json,application/json" onchange="importJSON(event)"></div>
+<div class="card"><h2>Privacy & storage</h2><p class="small muted">Data stays in this browser on this device. Clearing Safari website data can erase it. Back up before clearing browser data or changing devices. Photos are stored in browser IndexedDB.</p><div class="row"><button class="secondary" onclick="exportJSON()">Back up my data</button><button class="danger" onclick="deleteAll()">Delete all app data</button></div></div>
+<div class="card"><h2>About</h2><p class="small muted">A personal organizer, not a medical device. Charts and correlations are descriptive only and should not replace clinical advice.</p></div>
+</section>
+</main>
+<nav>
+<button class="active" data-page="dashboard" onclick="showPage('dashboard')"><span>⌂</span>Home</button>
+<button data-page="journal" onclick="showPage('journal')"><span>▤</span>Journal</button>
+<button data-page="entry" onclick="openEntry()"><span>＋</span>Add</button>
+<button data-page="analysis" onclick="showPage('analysis')"><span>⌁</span>Trends</button>
+<button data-page="tools" onclick="showPage('tools')"><span>⚙</span>Tools</button>
+</nav>
+<script>
+const DB_NAME='my-health-tracker', STORE='photos';
+let db;
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+let entries=JSON.parse(localStorage.getItem('mht_entries')||'[]');
+let reminders=JSON.parse(localStorage.getItem('mht_reminders')||'[]');
+function save(){localStorage.setItem('mht_entries',JSON.stringify(entries));renderAll()}
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>{db=r.result;resolve(db)};r.onerror=()=>reject(r.error)})}
+function photoPut(record){return new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(record);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+function photoGet(id){return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function photoAll(){return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function photoDelete(id){return new Promise(res=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=res})}
+function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(p).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if(p==='analysis')drawChart();if(p==='tools')renderReminders();if(p==='journal')renderJournal();window.scrollTo(0,0)}
+function openEntry(id){resetEntry();if(id){const e=entries.find(x=>x.id===id);if(!e)return;$('entryTitle').textContent='Edit entry';$('editId').value=e.id;['date','time','symptoms','severity','duration','medications','supplements','food','foodTags','sleep','weight','weightUnit','mood','activity','weather','social','labs','conditions','notes'].forEach(k=>$(k).value=e[k]??'');}else $('entryTitle').textContent='New entry';showPage('entry')}
+function resetEntry(){ $('entryForm').reset();$('editId').value='';$('date').value=today();$('time').value=new Date().toTimeString().slice(0,5);$('weightUnit').value='lb';$('photoPreview').textContent='';}
+$('entryForm').addEventListener('submit',async ev=>{ev.preventDefault();const id=$('editId').value||crypto.randomUUID();const e={id};['date','time','symptoms','severity','duration','medications','supplements','food','foodTags','sleep','weight','weightUnit','mood','activity','weather','social','labs','conditions','notes'].forEach(k=>e[k]=$(k).value.trim());e.createdAt=new Date().toISOString();const old=entries.find(x=>x.id===id);e.photoIds=old?.photoIds||[];for(const f of $('photos').files){const pid=crypto.randomUUID();await photoPut({id:pid,entryId:id,name:f.name,type:f.type,blob:f});e.photoIds.push(pid)}if(old)entries=entries.map(x=>x.id===id?e:x);else entries.push(e);entries.sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));save();showPage('journal')});
+$('quickAdd').onclick=()=>openEntry();
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderAll(){ $('statEntries').textContent=entries.length;$('statSymptoms').textContent=entries.filter(e=>e.symptoms).length;$('statMeds').textContent=new Set(entries.flatMap(e=>(e.medications||'').split(/[,;]/).map(s=>s.trim()).filter(Boolean))).size;photoAll().then(p=>$('statPhotos').textContent=p.length);const recent=entries.slice(0,5);$('recent').innerHTML=recent.length?recent.map(entryHTML).join(''):'<div class="empty">Your journal is ready. Add your first entry.</div>';renderJournal(); }
+function entryHTML(e){const bits=[e.symptoms,e.medications,e.food,e.activity].filter(Boolean);return `<div class="entry"><div class="between"><time>${esc(e.date)} ${esc(e.time)}</time><button class="secondary" onclick="openEntry('${e.id}')">Edit</button></div><strong>${esc(bits.join(' · ')||'Health journal entry')}</strong><div>${e.severity!==''?`<span class="tag">Severity ${esc(e.severity)}/10</span>`:''}${e.sleep!==''?`<span class="tag">${esc(e.sleep)}h sleep</span>`:''}${e.weight!==''?`<span class="tag">${esc(e.weight)} ${esc(e.weightUnit)}</span>`:''}${e.photoIds?.length?`<span class="tag">${e.photoIds.length} photo(s)</span>`:''}</div>${e.notes?`<div class="small muted">${esc(e.notes)}</div>`:''}<button class="danger small" style="margin-top:7px" onclick="removeEntry('${e.id}')">Delete</button></div>`}
+function renderJournal(){if(!$('journalList'))return;const q=($('search').value||'').toLowerCase(),d=$('filterDate').value;const list=entries.filter(e=>(!d||e.date===d)&&(!q||Object.values(e).join(' ').toLowerCase().includes(q)));$('journalList').innerHTML=list.length?list.map(entryHTML).join(''):'<div class="empty">No matching entries.</div>'}
+function clearFilters(){$('search').value='';$('filterDate').value='';renderJournal()}
+function removeEntry(id){if(!confirm('Delete this journal entry and its attached photos?'))return;const e=entries.find(x=>x.id===id);(e?.photoIds||[]).forEach(photoDelete);entries=entries.filter(x=>x.id!==id);save()}
+function drawChart(){const c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);const metric=$('chartMetric').value;let pts=[];if(metric==='symptomCount'){const m={};entries.forEach(e=>{if(e.symptoms)m[e.date]=(m[e.date]||0)+1});pts=Object.entries(m).sort().map(([date,v])=>({date,v}))}else{pts=entries.filter(e=>e[metric]!==''&&e[metric]!=null&&Number.isFinite(Number(e[metric]))).map(e=>({date:e.date,v:Number(e[metric])})).sort((a,b)=>a.date.localeCompare(b.date))}
+if(!pts.length){ctx.fillStyle='#687875';ctx.font='16px sans-serif';ctx.fillText('Add numeric entries to see a chart',30,110);$('chartCaption').textContent='No data available for this measure yet.';return}
+const vals=pts.map(p=>p.v),min=Math.min(...vals),max=Math.max(...vals),range=max-min||1;ctx.strokeStyle='#dce7e2';ctx.lineWidth=1;for(let i=0;i<5;i++){let y=20+i*(h-55)/4;ctx.beginPath();ctx.moveTo(45,y);ctx.lineTo(w-15,y);ctx.stroke()}ctx.fillStyle='#687875';ctx.font='12px sans-serif';ctx.fillText(String(max),7,25);ctx.fillText(String(min),7,h-32);
+ctx.strokeStyle='#1e6556';ctx.lineWidth=3;ctx.beginPath();pts.forEach((p,i)=>{let x=45+(pts.length===1?0:i*(w-70)/(pts.length-1)),y=20+(max-p.v)*(h-55)/range;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();pts.forEach((p,i)=>{let x=45+(pts.length===1?0:i*(w-70)/(pts.length-1)),y=20+(max-p.v)*(h-55)/range;ctx.fillStyle='#1e6556';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill()});$('chartCaption').textContent=`${pts.length} data point(s). Values are shown in the order recorded.`}
+function calculateCorrelation(){const a=$('corrA').value,b=$('corrB').value;if(a===b){$('corrResult').textContent='Choose two different measures.';return}const pairs=entries.filter(e=>e[a]!==''&&e[b]!==''&&Number.isFinite(Number(e[a]))&&Number.isFinite(Number(e[b]))).map(e=>[Number(e[a]),Number(e[b])]);if(pairs.length<3){$('corrResult').textContent=`Only ${pairs.length} matching entries. Record both measures together in at least 3 entries to calculate a useful exploratory correlation.`;return}const xs=pairs.map(p=>p[0]),ys=pairs.map(p=>p[1]),mx=xs.reduce((s,v)=>s+v,0)/xs.length,my=ys.reduce((s,v)=>s+v,0)/ys.length;const num=xs.reduce((s,x,i)=>s+(x-mx)*(ys[i]-my),0),den=Math.sqrt(xs.reduce((s,x)=>s+(x-mx)**2,0)*ys.reduce((s,y)=>s+(y-my)**2,0));const r=den?num/den:NaN;let strength=Math.abs(r)<.3?'weak':Math.abs(r)<.7?'moderate':'strong';$('corrResult').innerHTML=`<strong>${pairs.length} paired entries</strong><br>Pearson correlation: <strong>${Number.isNaN(r)?'Not calculable':r.toFixed(2)}</strong><br>${Number.isNaN(r)?'The values do not vary enough to calculate a correlation.':`${strength} ${r>0?'positive':'negative'} association in this small dataset.`}<br><span class="muted">Association does not establish causation. Consider timing, missing data and other explanations.</span>`}
+function download(name,blob){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+function exportCSV(){const cols=['date','time','symptoms','severity','duration','medications','supplements','food','foodTags','sleep','weight','weightUnit','social','activity','mood','weather','labs','conditions','notes'];const csv=[cols.join(','),...entries.map(e=>cols.map(k=>'"'+String(e[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');download('my-health-journal.csv',new Blob([csv],{type:'text/csv'}))}
+async function exportJSON(){const photos=await photoAll();const records=[];for(const p of photos){records.push({id:p.id,entryId:p.entryId,name:p.name,type:p.type,data:await blobToData(p.blob)})}const payload={app:'My Health Tracker',version:1,exportedAt:new Date().toISOString(),entries,reminders,photos:records};download('my-health-backup.json',new Blob([JSON.stringify(payload)],{type:'application/json'}))}
+function blobToData(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob)})}
+async function importJSON(ev){const f=ev.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.entries))throw Error('Invalid backup');if(!confirm('Restore backup? This replaces current entries and reminders.'))return;entries=data.entries;reminders=data.reminders||[];localStorage.setItem('mht_reminders',JSON.stringify(reminders));for(const p of data.photos||[]){const blob=await (await fetch(p.data)).blob();await photoPut({id:p.id,entryId:p.entryId,name:p.name,type:p.type,blob})}localStorage.setItem('mht_entries',JSON.stringify(entries));renderAll();alert('Backup restored.')}catch(e){alert('Could not restore this backup: '+e.message)}ev.target.value=''}
+function addReminder(){const name=$('reminderName').value.trim(),time=$('reminderTime').value;if(!name||!time){alert('Enter a reminder name and time.');return}reminders.push({id:crypto.randomUUID(),name,time});localStorage.setItem('mht_reminders',JSON.stringify(reminders));$('reminderName').value='';renderReminders()}
+function renderReminders(){$('reminders').innerHTML=reminders.length?reminders.map(r=>`<div class="between entry"><span><strong>${esc(r.name)}</strong><span class="small muted">${esc(r.time)} daily</span></span><button class="danger" onclick="removeReminder('${r.id}')">Remove</button></div>`).join(''):'<div class="small muted">No reminders yet.</div>'}
+function removeReminder(id){reminders=reminders.filter(r=>r.id!==id);localStorage.setItem('mht_reminders',JSON.stringify(reminders));renderReminders()}
+async function enableNotifications(){if(!('Notification'in window)){alert('Notifications are not supported in this browser.');return}const p=await Notification.requestPermission();alert(p==='granted'?'Notifications enabled. Keep the app open for reminder checks.':'Notification permission was not granted.')}
+function checkReminders(){if(!('Notification'in window)||Notification.permission!=='granted')return;const now=new Date(),t=now.toTimeString().slice(0,5),key='mht_last_'+today()+'_'+t; if(sessionStorage.getItem(key))return;const due=reminders.filter(r=>r.time===t);if(due.length){due.forEach(r=>new Notification('My Health reminder',{body:r.name}));sessionStorage.setItem(key,'1')}}
+function deleteAll(){if(!confirm('Permanently delete all journal entries, photos and reminders from this browser? Download a backup first if you may need this data.'))return;entries=[];reminders=[];localStorage.removeItem('mht_entries');localStorage.removeItem('mht_reminders');photoAll().then(ps=>Promise.all(ps.map(p=>photoDelete(p.id)))).then(renderAll);renderReminders()}
+(async()=>{await openDB();renderAll();renderReminders();setInterval(checkReminders,30000);if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});})();
+</script>
+</body></html>
